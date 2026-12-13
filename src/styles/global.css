@@ -61,3 +61,17 @@ nav a:hover, nav a[aria-current='page'] { border-color: var(--electrique); }
 .contenu :is(ul, ol) { padding-left: 1.25rem; }
 .pied { border-top: 1px solid var(--trait); margin-top: 4rem; padding-block: 1.5rem; font-size: .9rem; color: var(--gris); }
 @media (prefers-reduced-motion: no-preference) { .bouton, .liste a, nav a { transition: background .15s, border-color .15s; } }
+
+/* Hygiène de vie */
+.rubrique { margin-block: 2.5rem; scroll-margin-top: 1rem; }
+.sommaire { display: flex; gap: .5rem; flex-wrap: wrap; margin-block: 1.25rem; }
+.sommaire a { border: 1.5px solid var(--marine); color: var(--marine); font-weight: 600; text-decoration: none; padding: .4rem 1rem; border-radius: 99px; }
+.sommaire a:hover { background: var(--electrique); border-color: var(--electrique); color: var(--blanc); }
+.repere { border-left: 4px solid var(--electrique); background: var(--fond-doux); padding: .9rem 1.1rem; border-radius: 0 .5rem .5rem 0; margin-block: 1rem; max-width: 65ch; }
+.repere p:last-child { margin: 0; }
+.defile { overflow-x: auto; margin-block: 1rem; }
+table { border-collapse: collapse; width: 100%; min-width: 34rem; font-size: .98rem; }
+th, td { text-align: left; padding: .7rem .9rem; border-bottom: 1px solid var(--trait); vertical-align: top; }
+th { background: var(--marine); color: var(--blanc); font-weight: 700; }
+td:first-child { font-weight: 700; color: var(--marine); }
+.source { font-size: .9rem; color: var(--gris); }

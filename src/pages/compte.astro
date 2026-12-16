@@ -1,0 +1,44 @@
+---
+import Base from '../layouts/Base.astro';
+---
+<Base titre="Mon compte · Fakaw Training Center">
+  <h1 style="margin-top:2rem">Mon compte</h1>
+  <div id="connecte" hidden>
+    <p>Connecté en tant que <strong id="mail"></strong>.</p>
+    <button class="bouton" id="sortir" type="button">Me déconnecter</button>
+  </div>
+  <form id="formulaire" class="formulaire">
+    <label>E-mail<input type="email" name="email" required autocomplete="email" /></label>
+    <label>Mot de passe (8 caractères minimum)<input type="password" name="mdp" required minlength="8" autocomplete="current-password" /></label>
+    <div class="actions">
+      <button class="bouton" type="submit" data-action="connexion">Me connecter</button>
+      <button class="bouton secondaire" type="submit" data-action="inscription">Créer mon compte</button>
+    </div>
+  </form>
+  <p id="message" role="status" aria-live="polite"></p>
+</Base>
+<script>
+  import { supabase, utilisateur } from '../lib/supabase';
+  const form = document.querySelector<HTMLFormElement>('#formulaire')!;
+  const bloc = document.querySelector<HTMLElement>('#connecte')!;
+  const msg = document.querySelector<HTMLElement>('#message')!;
+  async function afficher() {
+    const u = await utilisateur();
+    bloc.hidden = !u; form.hidden = !!u;
+    if (u) document.querySelector('#mail')!.textContent = u.email ?? '';
+  }
+  let action = 'connexion';
+  form.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => (action = b.dataset.action!)));
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const d = new FormData(form);
+    const creds = { email: String(d.get('email')), password: String(d.get('mdp')) };
+    msg.textContent = '…';
+    const { data, error } = action === 'inscription' ? await supabase.auth.signUp(creds) : await supabase.auth.signInWithPassword(creds);
+    if (error) msg.textContent = 'Erreur : ' + error.message;
+    else if (!data.session) msg.textContent = 'Compte créé. Vérifie ta boîte mail pour confirmer, puis connecte-toi.';
+    else { msg.textContent = ''; afficher(); }
+  });
+  document.querySelector('#sortir')!.addEventListener('click', async () => { await supabase.auth.signOut(); afficher(); });
+  afficher();
+</script>

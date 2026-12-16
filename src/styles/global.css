@@ -75,3 +75,19 @@ th, td { text-align: left; padding: .7rem .9rem; border-bottom: 1px solid var(--
 th { background: var(--marine); color: var(--blanc); font-weight: 700; }
 td:first-child { font-weight: 700; color: var(--marine); }
 .source { font-size: .9rem; color: var(--gris); }
+
+/* Formulaires, planning, recettes */
+.formulaire { display: grid; gap: 1rem; max-width: 34rem; margin-block: 1.5rem; }
+.formulaire label { display: grid; gap: .35rem; font-weight: 600; color: var(--marine); }
+input, select, textarea { font: 400 1rem var(--police); padding: .65rem .8rem; border: 1.5px solid var(--trait); border-radius: .5rem; background: var(--blanc); color: var(--noir); width: 100%; }
+input:focus, select:focus, textarea:focus { border-color: var(--electrique); }
+.actions { display: flex; gap: .75rem; flex-wrap: wrap; }
+button.bouton { border: 0; cursor: pointer; font: 700 1rem var(--police); }
+.bouton.secondaire { background: var(--blanc); color: var(--marine); border: 1.5px solid var(--marine); }
+.bouton.secondaire:hover { background: var(--marine); color: var(--blanc); }
+.suppr { font: 600 .85rem var(--police); background: none; border: 0; color: var(--gris); text-decoration: underline; cursor: pointer; }
+.jour ul { list-style: none; padding: 0; margin: 0 0 1.25rem; }
+.jour li { display: flex; justify-content: space-between; gap: 1rem; padding: .6rem 0; border-bottom: 1px solid var(--trait); }
+details { border: 1px solid var(--trait); border-radius: .75rem; padding: 1rem 1.25rem; }
+summary { cursor: pointer; }
+[hidden] { display: none !important; }

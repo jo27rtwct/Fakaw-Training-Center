@@ -1,0 +1,79 @@
+---
+import { getCollection } from 'astro:content';
+import Base from '../layouts/Base.astro';
+import { u } from '../lib/url';
+const seances = (await getCollection('seances')).map((s) => ({ slug: s.id, titre: s.data.titre, duree: s.data.duree }));
+---
+<Base titre="Planning · Fakaw Training Center">
+  <h1 style="margin-top:2rem">Mon planning</h1>
+  <p id="connexion" hidden>Connecte-toi pour utiliser ton planning. <a href={u('/compte')}>Mon compte</a></p>
+  <div id="app" hidden>
+    <form id="ajout" class="formulaire" data-seances={JSON.stringify(seances)}>
+      <label>Type
+        <select name="categorie"><option>séance</option><option>cours</option><option>travail</option><option>autre</option></select>
+      </label>
+      <label id="choix-seance">Séance du site
+        <select name="seance">{seances.map((s) => <option value={s.slug}>{s.titre}</option>)}</select>
+      </label>
+      <label id="choix-titre" hidden>Intitulé<input name="titre" maxlength="80" /></label>
+      <label>Jour
+        <select name="jour"><option value="1">Lundi</option><option value="2">Mardi</option><option value="3">Mercredi</option><option value="4">Jeudi</option><option value="5">Vendredi</option><option value="6">Samedi</option><option value="7">Dimanche</option></select>
+      </label>
+      <label>Début<input type="time" name="debut" required /></label>
+      <label>Fin<input type="time" name="fin" required /></label>
+      <button class="bouton" type="submit">Ajouter</button>
+    </form>
+    <p id="message" role="status" aria-live="polite"></p>
+    <div id="semaine"></div>
+  </div>
+</Base>
+<script>
+  import { supabase, esc, utilisateur } from '../lib/supabase';
+  const JOURS = ['', 'Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'];
+  const form = document.querySelector<HTMLFormElement>('#ajout')!;
+  const seances: { slug: string; titre: string }[] = JSON.parse(form.dataset.seances!);
+  const msg = document.querySelector<HTMLElement>('#message')!;
+  const cat = form.elements.namedItem('categorie') as HTMLSelectElement;
+  const majChamps = () => {
+    const estSeance = cat.value === 'séance';
+    document.querySelector<HTMLElement>('#choix-seance')!.hidden = !estSeance;
+    document.querySelector<HTMLElement>('#choix-titre')!.hidden = estSeance;
+  };
+  cat.addEventListener('change', majChamps); majChamps();
+
+  async function charger() {
+    const { data, error } = await supabase.from('planning').select('*').order('debut');
+    const zone = document.querySelector('#semaine')!;
+    if (error) { zone.textContent = 'Erreur : ' + error.message; return; }
+    zone.innerHTML = [1, 2, 3, 4, 5, 6, 7].map((j) => {
+      const lignes = (data ?? []).filter((e) => e.jour === j).map((e) =>
+        `<li><span><strong>${esc(e.debut.slice(0, 5))}–${esc(e.fin.slice(0, 5))}</strong> ${esc(e.titre)} <em class="discret">(${esc(e.categorie)})</em></span><button type="button" class="suppr" data-id="${esc(e.id)}" aria-label="Supprimer ${esc(e.titre)}">Supprimer</button></li>`).join('');
+      return `<section class="jour"><h3>${JOURS[j]}</h3><ul>${lignes || '<li class="discret">Rien de prévu</li>'}</ul></section>`;
+    }).join('');
+  }
+  document.querySelector('#semaine')!.addEventListener('click', async (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLButtonElement>('.suppr');
+    if (b) { await supabase.from('planning').delete().eq('id', b.dataset.id!); charger(); }
+  });
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const d = new FormData(form);
+    const estSeance = d.get('categorie') === 'séance';
+    const s = seances.find((x) => x.slug === d.get('seance'));
+    const titre = estSeance ? s?.titre : String(d.get('titre') || '').trim();
+    if (!titre) { msg.textContent = 'Indique un intitulé.'; return; }
+    if (String(d.get('fin')) <= String(d.get('debut'))) { msg.textContent = "L'heure de fin doit suivre le début."; return; }
+    const { error } = await supabase.from('planning').insert({
+      titre, categorie: d.get('categorie'), seance_slug: estSeance ? s?.slug : null,
+      jour: Number(d.get('jour')), debut: d.get('debut'), fin: d.get('fin'),
+    });
+    msg.textContent = error ? 'Erreur : ' + error.message : '';
+    if (!error) charger();
+  });
+  (async () => {
+    const user = await utilisateur();
+    document.querySelector<HTMLElement>('#connexion')!.hidden = !!user;
+    document.querySelector<HTMLElement>('#app')!.hidden = !user;
+    if (user) charger();
+  })();
+</script>

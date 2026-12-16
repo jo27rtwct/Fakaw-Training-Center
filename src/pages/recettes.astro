@@ -1,0 +1,83 @@
+---
+import Base from '../layouts/Base.astro';
+import { u } from '../lib/url';
+---
+<Base titre="Recettes · Fakaw Training Center">
+  <h1 style="margin-top:2rem">Recettes</h1>
+  <p id="connexion" hidden>Connecte-toi pour voir et partager des recettes. <a href={u('/compte')}>Mon compte</a></p>
+  <div id="app" hidden>
+    <div class="filtres" role="group" aria-label="Filtrer par repas" id="filtres">
+      <button type="button" data-repas="tous" aria-pressed="true">Toutes</button>
+      <button type="button" data-repas="petit-déjeuner" aria-pressed="false">Petit-déjeuner</button>
+      <button type="button" data-repas="déjeuner" aria-pressed="false">Déjeuner</button>
+      <button type="button" data-repas="dîner" aria-pressed="false">Dîner</button>
+      <button type="button" data-repas="collation" aria-pressed="false">Collation</button>
+    </div>
+    <ul class="liste" id="liste"></ul>
+    <h2 style="margin-top:3rem">Partager une recette</h2>
+    <form id="ajout" class="formulaire">
+      <label>Titre<input name="titre" required maxlength="100" /></label>
+      <label>Repas
+        <select name="repas"><option>petit-déjeuner</option><option>déjeuner</option><option>dîner</option><option>collation</option></select>
+      </label>
+      <label>Moment
+        <select name="moment"><option>autre</option><option>avant entraînement</option><option>après entraînement</option></select>
+      </label>
+      <label>Ingrédients (un par ligne)<textarea name="ingredients" required rows="5" maxlength="2000"></textarea></label>
+      <label>Préparation<textarea name="etapes" required rows="6" maxlength="4000"></textarea></label>
+      <button class="bouton" type="submit">Publier</button>
+    </form>
+    <p id="message" role="status" aria-live="polite"></p>
+  </div>
+</Base>
+<script>
+  import { supabase, esc, utilisateur } from '../lib/supabase';
+  let moi = '';
+  let filtre = 'tous';
+  let recettes: any[] = [];
+  const liste = document.querySelector('#liste')!;
+  const msg = document.querySelector<HTMLElement>('#message')!;
+  const lignes = (t: string) => esc(t).replace(/\n/g, '<br>');
+  function afficher() {
+    const vues = recettes.filter((r) => filtre === 'tous' || r.repas === filtre);
+    liste.innerHTML = vues.length ? vues.map((r) => `
+      <li><details><summary><h3 style="display:inline">${esc(r.titre)}</h3>
+        <span class="meta"><span>${esc(r.repas)}</span>${r.moment !== 'autre' ? `<span>${esc(r.moment)}</span>` : ''}</span></summary>
+        <h4>Ingrédients</h4><p>${lignes(r.ingredients)}</p>
+        <h4>Préparation</h4><p>${lignes(r.etapes)}</p>
+        ${r.auteur === moi ? `<button type="button" class="suppr" data-id="${esc(r.id)}">Supprimer ma recette</button>` : ''}
+      </details></li>`).join('') : '<li class="discret">Aucune recette pour le moment.</li>';
+  }
+  async function charger() {
+    const { data, error } = await supabase.from('recettes').select('*').order('cree_le', { ascending: false });
+    if (error) { msg.textContent = 'Erreur : ' + error.message; return; }
+    recettes = data ?? []; afficher();
+  }
+  document.querySelector('#filtres')!.addEventListener('click', (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button'); if (!b) return;
+    filtre = b.dataset.repas!;
+    document.querySelectorAll<HTMLButtonElement>('#filtres button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    afficher();
+  });
+  liste.addEventListener('click', async (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLButtonElement>('.suppr');
+    if (b && confirm('Supprimer cette recette ?')) { await supabase.from('recettes').delete().eq('id', b.dataset.id!); charger(); }
+  });
+  const form = document.querySelector<HTMLFormElement>('#ajout')!;
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const d = Object.fromEntries(new FormData(form));
+    const { error } = await supabase.from('recettes').insert({
+      titre: String(d.titre).trim(), repas: d.repas, moment: d.moment,
+      ingredients: String(d.ingredients).trim(), etapes: String(d.etapes).trim(),
+    });
+    msg.textContent = error ? 'Erreur : ' + error.message : 'Recette publiée, merci !';
+    if (!error) { form.reset(); charger(); }
+  });
+  (async () => {
+    const user = await utilisateur();
+    document.querySelector<HTMLElement>('#connexion')!.hidden = !!user;
+    document.querySelector<HTMLElement>('#app')!.hidden = !user;
+    if (user) { moi = user.id; charger(); }
+  })();
+</script>

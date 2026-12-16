@@ -1,0 +1,29 @@
+---
+import { u } from '../../lib/url';
+import { getCollection, render } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import { youtubeEmbed } from '../../lib/youtube';
+export async function getStaticPaths() {
+  const seances = await getCollection('seances');
+  return seances.map((s) => ({ params: { slug: s.id }, props: { s } }));
+}
+const { s } = Astro.props;
+const { Content } = await render(s);
+const d = s.data;
+---
+<Base titre={`${d.titre} · Fakaw Training Center`} description={d.description}>
+  <p style="margin-top:2rem"><a href={u('/seances')}>← Toutes les séances</a></p>
+  <h1>{d.titre}</h1>
+  <p>{d.description}</p>
+  <dl class="fiche">
+    <div><dt>Type</dt><dd>{d.type}</dd></div>
+    <div><dt>Durée estimée</dt><dd>{d.duree} min</dd></div>
+    <div><dt>Niveau</dt><dd>{d.niveau}</dd></div>
+    <div><dt>Matériel</dt><dd>{d.materiel.length ? d.materiel.join(', ') : 'Aucun'}</dd></div>
+  </dl>
+  {d.videos.map((v) => {
+    const src = youtubeEmbed(v);
+    return src ? <iframe class="video" src={src} title={`Vidéo : ${d.titre}`} loading="lazy" allowfullscreen></iframe> : <p><a href={v}>Voir la vidéo</a></p>;
+  })}
+  <div class="contenu"><Content /></div>
+</Base>

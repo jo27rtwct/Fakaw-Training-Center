@@ -1,7 +1,7 @@
 import { defineCollection, z } from 'astro:content';
 import { glob } from 'astro/loaders';
 
-export const TYPES = ['cardio', 'pliométrie', 'renforcement', 'agilité', 'mobilité'] as const;
+export const TYPES = ['cardio', 'pliométrie', 'renforcement', 'explosivité', 'mobilité'] as const;
 
 const seances = defineCollection({
   loader: glob({ pattern: ['**/*.md', '!**/_*'], base: './src/content/seances' }),

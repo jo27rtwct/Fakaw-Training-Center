@@ -1,0 +1,30 @@
+---
+import { u } from '../lib/url';
+import '../styles/global.css';
+const { titre = 'Fakaw Training Center', description = "Entraînez-vous comme un athlète de chasetag, sans Quad ni salle de sport." } = Astro.props;
+const chemin = Astro.url.pathname;
+const liens = [{ href: u('/seances'), texte: 'Séances' }, { href: u('/hygiene-de-vie'), texte: 'Hygiène de vie' }, { href: u('/recettes'), texte: 'Recettes' }, { href: u('/planning'), texte: 'Planning' }, { href: u('/compte'), texte: 'Mon compte' }];
+---
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content={description} />
+    <meta name="theme-color" content="#0a1e4f" />
+    <link rel="icon" href={u('/logo.jpg')} />
+    <title>{titre}</title>
+  </head>
+  <body>
+    <header class="entete">
+      <div class="conteneur">
+        <a class="marque" href={u('/')}><img src={u('/logo.jpg')} alt="" /><span>Fakaw Training Center</span></a>
+        <nav aria-label="Navigation principale">
+          {liens.map((l) => <a href={l.href} aria-current={chemin.startsWith(l.href) ? 'page' : undefined}>{l.texte}</a>)}
+        </nav>
+      </div>
+    </header>
+    <main class="conteneur"><slot /></main>
+    <footer class="pied"><div class="conteneur">Club Fakaw · Chasetag</div></footer>
+  </body>
+</html>
